@@ -1,0 +1,31 @@
+name: Relatar problema
+description: Informe uma falha no processamento, contagem ou treinamento.
+title: "[Bug]: "
+body:
+  - type: textarea
+    id: descricao
+    attributes:
+      label: O que aconteceu?
+      description: Descreva o comportamento observado e o resultado esperado.
+    validations:
+      required: true
+  - type: textarea
+    id: reproducao
+    attributes:
+      label: Como reproduzir
+      description: Inclua o comando executado e os passos para reproduzir.
+    validations:
+      required: true
+  - type: textarea
+    id: ambiente
+    attributes:
+      label: Ambiente
+      description: Sistema operacional, Python, Ultralytics, modelo e CPU/GPU.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs ou mensagem de erro
+      description: Remova credenciais, caminhos privados e dados sensíveis antes de compartilhar.
+      render: text

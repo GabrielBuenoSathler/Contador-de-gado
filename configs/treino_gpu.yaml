@@ -1,0 +1,14 @@
+# Executar na raiz: python scripts/treinar.py --config configs/treino_gpu.yaml
+# Caminhos relativos à raiz do projeto. Argumentos CLI sobrescrevem o preset.
+data: dados/dataset/cattle_yolo/data.yaml
+model: modelos/yolov8n.pt
+device: "0"  # Primeira GPU NVIDIA CUDA.
+epochs: 100
+imgsz: 960
+batch: 4
+workers: 4
+threads: 4
+freeze: 0
+patience: 20
+amp: true
+name: cattle_drone_gpu

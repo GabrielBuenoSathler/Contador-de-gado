@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gado-identifier"
+version = "0.1.0"
+description = "Detecção e contagem de gado em fotos e vídeos"
+readme = "README.md"
+requires-python = ">=3.10"
+dynamic = ["dependencies"]
+
+[project.scripts]
+contar-gado = "gado_identifier.cli:main"
+gado-ao-vivo = "gado_identifier.visualizacao:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}

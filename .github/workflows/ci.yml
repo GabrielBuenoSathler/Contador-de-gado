@@ -1,0 +1,41 @@
+name: Testes
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements.txt
+      - name: Instalar pacote sem dependências de inferência
+        run: |
+          python -m pip install PyYAML
+          python -m pip install --no-deps -e .
+      - name: Verificar sintaxe
+        run: python -m compileall -q src scripts tests contador_gado.py contador_ao_vivo.py
+      - name: Executar testes sem GPU ou downloads de modelos
+        run: python -m unittest discover -s tests -v
+      - name: Verificar comando de terminal
+        run: contar-gado --help

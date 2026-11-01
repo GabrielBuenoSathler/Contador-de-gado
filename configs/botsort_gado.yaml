@@ -1,0 +1,34 @@
+# BoT-SORT afinado para CONTAR GADO em video de drone (camera em movimento).
+# Objetivo: reduzir a "troca de ID" que inflava a contagem de animais distintos.
+# Docs: https://docs.ultralytics.com/modes/track/
+
+tracker_type: botsort
+
+# --- Limiares de associacao ---
+track_high_thresh: 0.25 # match de 1a fase
+track_low_thresh: 0.1   # match de 2a fase (recupera deteccoes fracas)
+new_track_thresh: 0.6   # so cria ID novo com deteccao confiante -> menos IDs fantasmas
+match_thresh: 0.8
+fuse_score: True
+
+# --- Persistencia ---
+# Mantem o track "vivo" por mais quadros quando o animal some (oclusao, sai do
+# quadro, falha de deteccao). Assim ele recupera o MESMO ID ao reaparecer, em
+# vez de ganhar um ID novo. 300 quadros ~ 10s a 30fps.
+track_buffer: 300
+
+# --- Compensacao de movimento da camera (drone) ---
+# Essencial com camera em movimento: estima o deslocamento global do quadro
+# para nao confundir o movimento do drone com o movimento do animal.
+gmc_method: sparseOptFlow
+
+# --- ReID: reidentificacao por aparencia ---
+# Reassocia o animal pela aparencia (nao so pela posicao) ao reaparecer.
+# model: auto usa as features nativas do YOLO -> nao baixa modelo extra.
+with_reid: True
+model: auto
+# Limiares afrouxados: animais parecidos (todo o rebanho e vaca marrom) muitas
+# vezes nao batiam o limiar exigente e ganhavam ID novo. Valores menores
+# reassociam mais facil ao MESMO ID -> menos "distintos" inflados.
+proximity_thresh: 0.3  # IoU minimo p/ considerar tracks proximos no ReID
+appearance_thresh: 0.6 # similaridade minima de aparencia p/ reassociar
