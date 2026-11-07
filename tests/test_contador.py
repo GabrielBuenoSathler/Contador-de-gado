@@ -49,6 +49,14 @@ class TestContagem(unittest.TestCase):
             resultado.save.assert_called_once_with(filename=str(saida / "foto_anotada.jpg"))
             self.assertTrue(saida.is_dir())
 
+    def test_id_repetido_no_mesmo_quadro_nao_confirma_animal(self):
+        contagem = ContagemVideo()
+        contagem.atualizar(quadro((0, 10), (0, 10)).boxes)
+        self.assertEqual(contagem.distintos(2), 0)
+        contagem.atualizar([])
+        contagem.atualizar(quadro((0, 10)).boxes)
+        self.assertEqual(contagem.distintos(2), 1)
+
     def test_recursos_movidos_e_modelo_explicito(self):
         self.assertTrue(Path(TRACKER_PADRAO).is_file())
         with tempfile.TemporaryDirectory() as pasta:

@@ -1,0 +1,15 @@
+# YOLOv8 Nano com inicialização aleatória, usando a mescla versionada.
+# A mescla contém rótulos fornecidos pendentes de revisão: verificar manifesto antes de treinar.
+data: dados/dataset/cattle_yolo_kaggle_v2/data.yaml
+model: yolov8n.yaml
+from_scratch: true
+device: "0"
+epochs: 300
+imgsz: 960
+batch: 8
+workers: 2
+threads: 4
+freeze: 0
+patience: 80
+amp: true
+name: cattle_yolov8n_scratch_kaggle

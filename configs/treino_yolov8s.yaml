@@ -1,0 +1,20 @@
+# Comparação com cattle_combined_v2_rtx3060 (YOLOv8n).
+# Dataset ainda pendente de revisão; uso experimental exige autorização explícita.
+data: dados/dataset/cattle_combined_v2/data.yaml
+model: yolov8s.pt
+epochs: 50
+imgsz: 768
+batch: 8
+device: "0"
+workers: 4
+threads: 4
+freeze: 0
+patience: 10
+amp: true
+name: cattle_combined_v2_yolov8s
+mosaic: 1.0
+mixup: 0.05
+fliplr: 0.5
+degrees: 5.0
+translate: 0.1
+scale: 0.4

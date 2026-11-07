@@ -1,0 +1,14 @@
+# Candidato conservador: exige detecção mais confiante para iniciar um novo ID.
+# O buffer mantém a mesma duração do preset anterior: 10 segundos.
+tracker_type: botsort
+track_high_thresh: 0.25
+track_low_thresh: 0.1
+new_track_thresh: 0.6
+match_thresh: 0.8
+fuse_score: true
+track_buffer: 300
+gmc_method: sparseOptFlow
+with_reid: false
+model: auto
+proximity_thresh: 0.3
+appearance_thresh: 0.6

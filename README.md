@@ -74,6 +74,10 @@ PYTHONPATH=src python -m unittest discover -s tests -v
 Os testes usam modelos simulados, sem GPU ou download de pesos. O GitHub
 Actions executa os testes em Python 3.10 e 3.13 em pushes e pull requests.
 
+## Docker
+
+Para usar o mesmo ambiente nas máquinas local e GPU, veja o [guia de Docker](docs/docker.md).
+
 ## Limitações
 
 As contagens são estimativas. A troca de IDs pode inflar o total de animais

@@ -12,3 +12,13 @@ freeze: 0
 patience: 20
 amp: true
 name: cattle_drone_gpu
+# Augmentations moderadas para imagens aéreas; valores 0 desativam a opção.
+mosaic: 1.0
+mixup: 0.05
+fliplr: 0.5
+degrees: 5.0
+translate: 0.1
+scale: 0.4
+hsv_h: 0.015
+hsv_s: 0.5
+hsv_v: 0.3

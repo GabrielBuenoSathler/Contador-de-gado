@@ -1,0 +1,21 @@
+services:
+  app:
+    build:
+      context: .
+    image: gado-identifier:latest
+    working_dir: /workspace
+    volumes:
+      - ./dados:/workspace/dados
+      - ./modelos:/workspace/modelos
+      - ./saidas:/workspace/saidas
+      - ./treinos:/workspace/treinos
+    environment:
+      MPLCONFIGDIR: /workspace/saidas/config/matplotlib
+      YOLO_CONFIG_DIR: /workspace/saidas/config/ultralytics
+    stdin_open: true
+    tty: true
+
+  trainer:
+    extends:
+      service: app
+    command: ["python", "scripts/treinar.py", "--help"]

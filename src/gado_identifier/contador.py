@@ -15,11 +15,14 @@ class ContagemVideo:
 
     def atualizar(self, caixas):
         agora = 0
+        vistos = set()
         for caixa in caixas:
             agora += 1
             if caixa.id is not None:
                 tid = int(caixa.id)
-                self.frames_por_id[tid] = self.frames_por_id.get(tid, 0) + 1
+                if tid not in vistos:
+                    self.frames_por_id[tid] = self.frames_por_id.get(tid, 0) + 1
+                    vistos.add(tid)
         self.pico = max(self.pico, agora)
         return agora
 

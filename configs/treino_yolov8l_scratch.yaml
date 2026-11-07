@@ -1,0 +1,15 @@
+# YOLOv8 Large, pesos aleatórios. Preserva os splits do dataset original.
+# python scripts/treinar.py --config configs/treino_yolov8l_scratch.yaml --dry-run
+data: dados/dataset/cattle_yolo/data.yaml
+model: yolov8l.yaml
+from_scratch: true
+device: "0"
+epochs: 300
+imgsz: 960
+batch: 2
+workers: 2
+threads: 4
+freeze: 0
+patience: 80
+amp: true
+name: cattle_yolov8l_scratch

@@ -1,0 +1,14 @@
+# ReID externo experimental. RF-DETR detecta; o classificador extrai aparência.
+# Pesos genéricos, sem treinamento de identidade individual de bovinos.
+tracker_type: botsort
+track_high_thresh: 0.25
+track_low_thresh: 0.1
+new_track_thresh: 0.6
+match_thresh: 0.8
+fuse_score: true
+track_buffer: 300
+gmc_method: sparseOptFlow
+with_reid: true
+model: ../modelos/yolo11n-cls.pt
+proximity_thresh: 0.3
+appearance_thresh: 0.85

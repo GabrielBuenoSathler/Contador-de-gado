@@ -77,6 +77,28 @@ class TestConfiguracaoTreino(unittest.TestCase):
         self.assertEqual(model.train.call_args.kwargs["device"], "cpu")
         self.assertFalse(model.train.call_args.kwargs["amp"])
 
+    def test_scratch_nao_carrega_pesos_pre_treinados(self):
+        torch = SimpleNamespace(set_num_threads=Mock())
+        model = Mock()
+        with patch.dict(sys.modules, {"torch": torch}):
+            with patch.object(treinar, "carregar_modelo", return_value=model) as load:
+                treinar.main([str(self.data), "--device", "cpu", "--modelo", "yolov8l.yaml",
+                              "--from-scratch", "--project", str(self.root / "novos")])
+        load.assert_called_once_with("yolov8l.yaml")
+        options = model.train.call_args.kwargs
+        self.assertIs(options["pretrained"], False)
+        self.assertIs(options["resume"], False)
+        self.assertEqual(options["project"], str(self.root / "novos"))
+
+    def test_scratch_rejeita_checkpoint_e_camadas_congeladas(self):
+        for extra in (["--modelo", "best.pt"],
+                      ["--modelo", "yolov8l.yaml", "--freeze", "10"]):
+            with self.subTest(extra=extra), redirect_stderr(io.StringIO()):
+                with patch.object(treinar, "carregar_modelo") as load:
+                    with self.assertRaises(SystemExit):
+                        treinar.main([str(self.data), "--from-scratch", *extra])
+                    load.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

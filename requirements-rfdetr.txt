@@ -1,0 +1,6 @@
+# Ambiente opcional, separado do YOLO. Instale PyTorch CUDA adequado à GPU.
+rfdetr[train]==1.11.2
+PyYAML>=6.0
+# Rastreamento das caixas RF-DETR via BoT-SORT (sem carregar detector YOLO).
+ultralytics>=8.2.0
+lap>=0.5.12
