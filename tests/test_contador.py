@@ -41,12 +41,19 @@ class TestContagem(unittest.TestCase):
         resultado = Mock()
         resultado.names = {0: "cow", 1: "person"}
         resultado.boxes = quadro((0, None), (1, None), (0, None)).boxes
+        import numpy as np
+        resultado.plot.return_value = np.zeros((8, 8, 3), dtype="uint8")
+        for caixa in resultado.boxes:
+            caixa.xyxy = np.array([[1, 1, 4, 4]])
         modelo = Mock()
         modelo.predict.return_value = [resultado]
         with tempfile.TemporaryDirectory() as pasta:
             saida = Path(pasta) / "anotadas"
-            self.assertEqual(contar_em_imagem(modelo, Path("foto.png"), 0.25, saida), 2)
-            resultado.save.assert_called_once_with(filename=str(saida / "foto_anotada.jpg"))
+            with patch("cv2.rectangle") as rectangle, patch("cv2.imwrite", return_value=True) as write:
+                self.assertEqual(contar_em_imagem(modelo, Path("foto.png"), 0.25, saida), 2)
+            resultado.plot.assert_called_once_with(boxes=False, labels=False, masks=False)
+            self.assertEqual(rectangle.call_count, 2)
+            write.assert_called_once()
             self.assertTrue(saida.is_dir())
 
     def test_id_repetido_no_mesmo_quadro_nao_confirma_animal(self):

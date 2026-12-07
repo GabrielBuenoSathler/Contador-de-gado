@@ -45,8 +45,14 @@ unificados de cada detecção. Mantém compensação de movimento da câmera.
 podem manter rastros existentes. IDs só entram na contagem confirmada após
 15 observações (configurável). IDs ainda podem trocar ou se repetir.
 
-O JSON registra as contagens por quadro, parâmetros, pico e tempo de detecção
-após aquecimento, com CUDA sincronizado. Esse tempo inclui os recortes e a fusão;
+O resumo JSON registra os parâmetros, o pico, os IDs confirmados e o tempo
+médio de detecção. O campo `registros_jsonl` aponta para o arquivo ao lado
+do resumo, com uma linha por quadro contendo a contagem, o tempo de detecção
+e as sobreposições. No exemplo acima, o histórico fica em
+`saidas/sahi_teste.quadros.jsonl`.
+
+O tempo de detecção é medido após aquecimento, com CUDA sincronizado.
+Inclui os recortes e a fusão e
 exclui rastreamento, desenho, JPEG, rede e espera. Não representa FPS do pipeline
 completo. Sem contagens manuais, não há MAE nem acurácia de contagem disponível.
 Compare modelos na validação e reserve voos independentes para o teste final.

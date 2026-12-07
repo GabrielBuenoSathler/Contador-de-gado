@@ -18,6 +18,8 @@ def main():
     parser.add_argument("--destino", type=Path, default=Path("dados/dataset/cattle_yolo"))
     parser.add_argument("--lado", type=int, default=960)
     args = parser.parse_args()
+    if args.lado <= 0:
+        parser.error("--lado deve ser maior que zero.")
     root = args.destino.resolve()
     if (root / "manifesto.json").exists():
         parser.error("O destino já contém um dataset preparado; escolha outro destino.")
@@ -41,6 +43,8 @@ def main():
         records = []
         for name in images:
             path = PurePosixPath(name)
+            if len(path.parts) < 4 or len(path.parts[3]) < 12:
+                raise ValueError(f"Caminho não contém grupo/data esperados: {name}")
             if path.stem not in labels:
                 raise ValueError(f"Imagem sem anotação: {name}")
             records.append({"source": name, "stem": path.stem,
@@ -49,8 +53,15 @@ def main():
         if len({r["stem"] for r in records}) != len(records):
             raise ValueError("Nomes de imagens duplicados")
         groups = sorted({r["group"] for r in records})
+        if len(groups) < 5:
+            raise ValueError(
+                f"São necessários pelo menos 5 grupos independentes para separar "
+                f"treino, validação e teste sem misturar grupos. Encontrados: {len(groups)}."
+            )
         rng = random.Random(42)
         totals = [len(records), sum(r["boxes"] > 0 for r in records), sum(r["boxes"] for r in records)]
+        if totals[1] == 0 or totals[2] == 0:
+            raise ValueError("O conjunto não contém caixas positivas para treinar e avaliar.")
         # Busca reproduzível por partições de grupos com imagens/positivos/caixas equilibrados.
         best = None
         for _ in range(10000):

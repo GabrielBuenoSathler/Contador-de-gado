@@ -110,11 +110,11 @@ class RastreamentoRFDETR:
         self.historico = {}
         self.sem_id = 0
 
-    def atualizar(self, detections, frame):
+    def atualizar(self, detections, frame, *, classe=0):
         import numpy as np
         from ultralytics.engine.results import Boxes
 
-        selected = detections[(detections.class_id == 0) & (detections.confidence >= self.low_conf)]
+        selected = detections[(detections.class_id == classe) & (detections.confidence >= self.low_conf)]
         if self.nms_iou < 1:
             selected = selected.with_nms(threshold=self.nms_iou)
         data = np.column_stack((selected.xyxy, selected.confidence, selected.class_id)).astype(np.float32)

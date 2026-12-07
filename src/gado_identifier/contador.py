@@ -41,7 +41,16 @@ def contar_em_imagem(modelo, imagem, conf, pasta_saida):
 
     if pasta_saida is not None:
         pasta_saida.mkdir(parents=True, exist_ok=True)
-        resultado.save(filename=str(pasta_saida / f"{imagem.stem}_anotada.jpg"))
+        imagem_anotada = resultado.plot(boxes=False, labels=False, masks=False)
+        for caixa in caixas_gado(resultado):
+            x1, y1, x2, y2 = map(int, caixa.xyxy[0].tolist())
+            # Mantem o desenho restrito as mesmas caixas usadas na contagem.
+            import cv2
+
+            cv2.rectangle(imagem_anotada, (x1, y1), (x2, y2), (0, 255, 0), 2)
+        import cv2
+
+        cv2.imwrite(str(pasta_saida / f"{imagem.stem}_anotada.jpg"), imagem_anotada)
 
     return contagem
 

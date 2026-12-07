@@ -276,6 +276,29 @@ fonte. Para outro trecho, escolha início e quantidade de quadros apropriados.
 O JSON deixa `ground_truth: null`: menor número de IDs não prova menor erro,
 nem deve ser usado para ajustar a contagem ao número do título.
 
+### Escolher a linha de contagem no solo com RF-DETR
+
+Passe `--pick-ground-line /caminho/local/do/video.mp4` ao cliente RF-DETR.
+Na janela, clique nos pontos **A** e **B** da linha azul e pressione **Enter**
+para iniciar a transmissão. Pressione **R** para refazer a linha ou **Esc**
+para cancelar. Use a mesma versão do vídeo nas duas máquinas, com o mesmo
+enquadramento. O seletor usa o primeiro quadro reproduzido por `--inicio`.
+
+Em um vídeo visto de cima, clique da esquerda para a direita para contar o
+gado que cruza de baixo para cima. Inverta A e B para contar no sentido oposto.
+O cliente imprime as coordenadas escolhidas. Passe essas coordenadas com
+`--ground-line x1,y1,x2,y2` para repetir a posição em outra execução do clipe.
+
+Para o DroneMegaDetector, acrescente `--class-id 1 --imgsz 1280 --nms-iou 1`.
+Em vídeos de 24 FPS, `--vid-stride 3` processa cerca de oito quadros por segundo
+de vídeo. Use a versão atualizada de `scripts/video_rfdetr_servidor.py` e do
+pacote `gado_identifier` na GPU remota.
+
+O registro acompanha pontos fixos do terreno. Use trechos aéreos contínuos
+com o terreno visível. Quando o registro falha, o painel informa a falha e
+aquele quadro fica fora da contagem. O resumo JSON inclui os horários de
+cruzamento e o número de quadros sem registro.
+
 ### Reidentificação por aparência com RF-DETR
 
 O preset experimental `configs/botsort_rfdetr_reid.yaml` ativa ReID com um

@@ -1,6 +1,7 @@
 """Entrada pelo terminal para contagem em arquivos e pastas."""
 
 import argparse
+import csv
 import sys
 from pathlib import Path
 
@@ -42,6 +43,10 @@ def main(argv=None):
         "(BoT-SORT + ReID + GMC, reduz a troca de ID que inflava a contagem). "
         "Use 'bytetrack.yaml' para o rastreador simples.",
     )
+    parser.add_argument(
+        "--relatorio-csv", type=Path, default=None, metavar="ARQUIVO",
+        help="Grava um CSV com contagens por arquivo.",
+    )
     args = parser.parse_args(argv)
 
     entrada: Path = args.entrada
@@ -67,6 +72,7 @@ def main(argv=None):
     modelo = carregar_modelo(args.modelo)
 
     print(f"\nProcessando {len(arquivos)} arquivo(s):\n")
+    linhas_relatorio = []
     for arquivo in arquivos:
         if eh_video(arquivo):
             print(f"  [video] {arquivo.name} — rastreando, aguarde...")
@@ -77,9 +83,27 @@ def main(argv=None):
                 f"           {unicos} animais distintos no total "
                 f"(pico de {pico} simultaneos num mesmo quadro)"
             )
+            linhas_relatorio.append({
+                "arquivo": str(arquivo), "modelo": args.modelo,
+                "confianca": args.conf, "tipo_contagem": "video_ids_unicos",
+                "contagem": unicos, "pico": pico,
+            })
         else:
             contagem = contar_em_imagem(modelo, arquivo, args.conf, args.salvar)
             print(f"  [foto]  {arquivo.name}: {contagem} cabeca(s) de gado")
+            linhas_relatorio.append({
+                "arquivo": str(arquivo), "modelo": args.modelo,
+                "confianca": args.conf, "tipo_contagem": "foto_deteccoes_cow",
+                "contagem": contagem, "pico": "",
+            })
+
+    if args.relatorio_csv:
+        args.relatorio_csv.parent.mkdir(parents=True, exist_ok=True)
+        campos = ("arquivo", "modelo", "confianca", "tipo_contagem", "contagem", "pico")
+        with args.relatorio_csv.open("w", newline="", encoding="utf-8-sig") as arquivo_csv:
+            escritor = csv.DictWriter(arquivo_csv, fieldnames=campos)
+            escritor.writeheader()
+            escritor.writerows(linhas_relatorio)
 
     if args.salvar:
         print(f"\nResultados anotados salvos em: {args.salvar}")

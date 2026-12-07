@@ -2,6 +2,7 @@
 """Processa na GPU e envia JPEGs com prefixo de tamanho pelo stdout do SSH."""
 
 import argparse
+from dataclasses import dataclass
 import json
 from pathlib import Path
 import struct
@@ -21,15 +22,33 @@ def parse_quadrilatero(value, nome):
     return pontos
 
 
+@dataclass
+class CaixaGado:
+    xyxy: tuple[float, float, float, float]
+    conf: float
+    id: int | None
+
+
+def caixas_gado(boxes, names):
+    """Extrai as caixas de gado do bloco de detecções já na CPU."""
+    caixas = []
+    for x1, y1, x2, y2, *rastreamento, conf, classe in boxes.data.tolist():
+        if names[int(classe)] == "cow":
+            tid = int(rastreamento[0]) if rastreamento else None
+            caixas.append(CaixaGado((x1, y1, x2, y2), conf, tid))
+    return caixas
+
+
 def medir_sobreposicoes(boxes, limiar_iou, limiar_ios):
     """Marca pares quase duplicados para inspeção; não remove caixas de vacas vizinhas."""
     suspeitas = set()
     pares = []
     for i, a in enumerate(boxes):
-        ax1, ay1, ax2, ay2 = map(float, a.xyxy[0])
+        ax1, ay1, ax2, ay2 = a.xyxy
         area_a = max(0, ax2 - ax1) * max(0, ay2 - ay1)
         for j in range(i + 1, len(boxes)):
-            bx1, by1, bx2, by2 = map(float, boxes[j].xyxy[0])
+            b = boxes[j]
+            bx1, by1, bx2, by2 = b.xyxy
             area_b = max(0, bx2 - bx1) * max(0, by2 - by1)
             inter = max(0, min(ax2, bx2) - max(ax1, bx1)) * max(0, min(ay2, by2) - max(ay1, by1))
             if not area_a or not area_b or not inter:
@@ -39,12 +58,11 @@ def medir_sobreposicoes(boxes, limiar_iou, limiar_ios):
             if iou >= limiar_iou or ios >= limiar_ios:
                 suspeitas.update((i, j))
                 pares.append({"a": i, "b": j,
-                              "id_a": int(a.id) if a.id is not None else None,
-                              "id_b": int(boxes[j].id) if boxes[j].id is not None else None,
-                              "xyxy_a": [round(v, 1) for v in map(float, a.xyxy[0])],
-                              "xyxy_b": [round(v, 1) for v in map(float, boxes[j].xyxy[0])],
-                              "conf_a": round(float(a.conf[0]), 4),
-                              "conf_b": round(float(boxes[j].conf[0]), 4),
+                              "id_a": a.id, "id_b": b.id,
+                              "xyxy_a": [round(v, 1) for v in a.xyxy],
+                              "xyxy_b": [round(v, 1) for v in b.xyxy],
+                              "conf_a": round(a.conf, 4),
+                              "conf_b": round(b.conf, 4),
                               "iou": round(iou, 4), "ios": round(ios, 4)})
     return suspeitas, pares
 
@@ -64,8 +82,8 @@ class ContadorEvento:
         for box in boxes:
             if box.id is None:
                 continue
-            tid = int(box.id)
-            x1, y1, x2, y2 = map(float, box.xyxy[0])
+            tid = box.id
+            x1, y1, x2, y2 = box.xyxy
             cx, cy = (x1 + x2) / (2 * width), (y1 + y2) / (2 * height)
             entrou = False
             if self.linha:
@@ -212,11 +230,13 @@ def main():
         agora = time.monotonic()
         fps = 0 if anterior is None else 1 / max(agora - anterior, 1e-6)
         anterior = agora
-        caixas = [b for b in resultado.boxes if resultado.names[int(b.cls)] == "cow"]
+        # A contagem e o desenho reutilizam a mesma cópia das detecções na CPU.
+        resultado.boxes = resultado.boxes.cpu()
+        caixas = caixas_gado(resultado.boxes, resultado.names)
         altura_fonte, largura_fonte = resultado.orig_img.shape[:2]
         contador_evento.atualizar(caixas, largura_fonte, altura_fonte)
         pico = max(pico, len(caixas))
-        ids.update(int(b.id) for b in caixas if b.id is not None)
+        ids.update(b.id for b in caixas if b.id is not None)
         frame = resultado.plot()
         if args.count_line:
             ax, ay, bx, by = args.count_line
@@ -230,7 +250,7 @@ def main():
         suspeitos, pares = medir_sobreposicoes(caixas, args.overlap_iou, args.overlap_ios)
         total_suspeitas += len(pares)
         for pos in suspeitos:
-            x1, y1, x2, y2 = map(int, caixas[pos].xyxy[0])
+            x1, y1, x2, y2 = map(int, caixas[pos].xyxy)
             cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 0, 255), 3)
         if conteudo_relatorio:
             conteudo_relatorio.write(json.dumps({"quadro": indice_fonte,

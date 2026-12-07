@@ -60,7 +60,8 @@ def main():
     parser.add_argument("--max-frames", type=int, default=0)
     parser.add_argument("--inicio", type=float, default=0, help="Segundo inicial do vídeo.")
     parser.add_argument("--sem-video", action="store_true")
-    parser.add_argument("--resumo", type=Path)
+    parser.add_argument("--resumo", type=Path,
+                        help="Caminho do resumo JSON; o histórico fica em *.quadros.jsonl ao lado.")
     args = parser.parse_args()
     if (not 0 < args.conf <= 1 or args.imgsz <= 0 or args.imgsz % 32
             or args.slice_size <= 0 or not 0 <= args.overlap < 1
@@ -107,9 +108,10 @@ def main():
         match_threshold=args.match_threshold)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     report = args.resumo or Path(__file__).resolve().parent / "saidas" / f"sahi_{stamp}.json"
-    report.parent.mkdir(parents=True, exist_ok=True)
+    caminho_registros = report.with_suffix(".quadros.jsonl")
     counter = ContagemVideo()
-    records = []
+    quadros = 0
+    total_deteccao_ms = 0.0
     complete = False
     deadline = time.monotonic()
     print(f"YOLO + SAHI: modelo={args.modelo}; conf={args.conf}; recorte={args.slice_size}; "
@@ -121,20 +123,23 @@ def main():
             inicio_s=args.inicio, max_frames=args.max_frames, fps_fonte=fps,
             tracker=options, min_frames=args.min_frames, completo=complete,
             overlap_thresholds=dict(iou=args.overlap_iou, ios=args.overlap_ios),
-            quadros=len(records), pico=counter.pico,
+            quadros=quadros, pico=counter.pico,
             ids_confirmados=counter.distintos(args.min_frames),
-            deteccao_ms_medio=float(np.mean([r["deteccao_ms"] for r in records])) if records else None,
+            deteccao_ms_medio=total_deteccao_ms / quadros if quadros else None,
             nota="Detecção cronometrada após aquecimento, com CUDA sincronizado; inclui recortes e fusão. "
                  "IDs confirmados são estimativas, não contagem real de animais únicos.",
-            registros=records), indent=2), encoding="utf-8")
+            registros_jsonl=caminho_registros.name), indent=2), encoding="utf-8")
 
+    registros = None
     try:
+        report.parent.mkdir(parents=True, exist_ok=True)
+        registros = caminho_registros.open("w", encoding="utf-8")
         while True:
             ok, frame = capture.read()
             if not ok:
                 complete = True
                 break
-            if not records:
+            if quadros == 0:
                 detector.detectar(frame)  # Aquecimento excluído da medição.
                 torch.cuda.synchronize()
                 deadline = time.monotonic()
@@ -145,14 +150,17 @@ def main():
             elapsed_ms = (time.perf_counter() - start) * 1000
             tracks = tracker.update(Boxes(data, frame.shape[:2]), img=frame)
             cows = associar_ids(list(zip(data[:, :4], data[:, 4])), tracks, args.conf)
-            counter.atualizar(cows)
             sobreposicoes = pares_caixas_sobrepostas(
                 cows, limiar_iou=args.overlap_iou, limiar_ios=args.overlap_ios)
-            records.append(dict(quadro=len(records) + 1, agora=len(cows),
-                                deteccao_ms=elapsed_ms, sobreposicoes=sobreposicoes))
-            if len(records) == 1 or len(records) % 30 == 0:
+            registros.write(json.dumps(dict(quadro=quadros + 1, agora=len(cows),
+                deteccao_ms=elapsed_ms, sobreposicoes=sobreposicoes)) + "\n")
+            quadros += 1
+            total_deteccao_ms += elapsed_ms
+            counter.atualizar(cows)
+            if quadros == 1 or quadros % 30 == 0:
+                registros.flush()
                 salvar()
-                print(f"SAHI quadro={len(records)} agora={len(cows)} pico={counter.pico} "
+                print(f"SAHI quadro={quadros} agora={len(cows)} pico={counter.pico} "
                       f"ids_confirmados={counter.distintos(args.min_frames)} "
                       f"pares_sobrepostos={len(sobreposicoes)} deteccao_ms={elapsed_ms:.1f}", flush=True)
             if not args.sem_video:
@@ -179,12 +187,14 @@ def main():
                 canal.flush()
                 deadline = max(deadline + 1 / fps, time.monotonic())
                 time.sleep(max(0, deadline - time.monotonic()))
-            if args.max_frames and len(records) >= args.max_frames:
+            if args.max_frames and quadros >= args.max_frames:
                 break
     finally:
         capture.release()
-        salvar()
-        print(f"Resumo salvo: {report}; pico={counter.pico}", flush=True)
+        if registros is not None:
+            registros.close()
+            salvar()
+            print(f"Resumo salvo: {report}; pico={counter.pico}", flush=True)
     if not args.sem_video:
         canal.write(struct.pack("!I", 0))
         canal.flush()
